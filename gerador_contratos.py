@@ -832,3 +832,5 @@ def run_contract_app():
                 mime="application/pdf",
                 use_container_width=True,
             )
+if __name__ == "__main__":
+    run_contract_app()
