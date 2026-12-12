@@ -306,14 +306,45 @@ def montar_story_contrato(dados: dict, df_itens: pd.DataFrame, styles: dict) -> 
         f"e dobradiças com amortecedores de impacto. "
         f"<b>CLÁUSULA 10ª</b> - fica eleito o foro da cidade de São Gonçalo para o julgamento de quaisquer problemas decorrentes "
         f"do descumprimento do presente termo. E por estarem de acordo, passam a assinar o presente contrato de prestação de "
-        f"serviços, em duas vias de igual teor e para um só efeito, na presença de duas testemunhas."
+        f"serviços, em duas vias de igual teor e para um só efeito, na presença de duas testemunhas. ****************************************"
     )
     story.append(Paragraph(clausulas_finais, styles["corpo"]))
     story.append(Spacer(1, 6 * mm))
 
-    # Data final (com dia em branco) e Assinaturas
-    story.append(Paragraph(f"São Gonçalo, _______ de {mes_nome} de {dt.year}", styles["data_assinatura"]))
-    story.append(Spacer(1, 10 * mm))
+    # Data final centralizada + Assinaturas principais dentro de retângulo com cantos boleados
+    from reportlab.platypus import Flowable
+
+    class CaixaAssinaturaArredondada(Flowable):
+        def __init__(self, inner_table, radius=4 * mm, border_color=TEXT_DARK, border_width=0.8):
+            super().__init__()
+            self.inner_table = inner_table
+            self.radius = radius
+            self.border_color = border_color
+            self.border_width = border_width
+            self.width = 0
+            self.height = 0
+
+        def wrap(self, availWidth, availHeight):
+            w, h = self.inner_table.wrap(availWidth, availHeight)
+            self.width = w
+            self.height = h
+            return w, h
+
+        def draw(self):
+            self.canv.saveState()
+            self.canv.setStrokeColor(self.border_color)
+            self.canv.setLineWidth(self.border_width)
+            self.canv.roundRect(0, 0, self.width, self.height, self.radius, stroke=1, fill=0)
+            self.canv.restoreState()
+            self.inner_table.drawOn(self.canv, 0, 0)
+
+    estilo_data_centro = ParagraphStyle(
+        "data_assinatura_centro",
+        fontName="Helvetica",
+        fontSize=9.5,
+        alignment=TA_CENTER,
+        textColor=TEXT_DARK,
+    )
 
     estilo_ass = ParagraphStyle(
         "ass",
@@ -322,27 +353,53 @@ def montar_story_contrato(dados: dict, df_itens: pd.DataFrame, styles: dict) -> 
         alignment=TA_CENTER,
         textColor=TEXT_DARK,
     )
-    tabela_ass = Table(
+
+    tabela_principais = Table(
         [
+            [
+                Paragraph(f"São Gonçalo, _______ de {mes_nome} de {dt.year}", estilo_data_centro),
+                "",
+            ],
+            [Spacer(1, 8 * mm), Spacer(1, 8 * mm)],
             [
                 Paragraph("____________________________________<br/>Contratante", estilo_ass),
                 Paragraph("____________________________________<br/>Contratado", estilo_ass),
             ],
-            [Spacer(1, 10 * mm), Spacer(1, 10 * mm)],
-            [
-                Paragraph("____________________________________<br/>Testemunha 1", estilo_ass),
-                Paragraph("____________________________________<br/>Testemunha 2", estilo_ass),
-            ],
         ],
         colWidths=[85 * mm, 85 * mm],
     )
-    tabela_ass.setStyle(
+    tabela_principais.setStyle(
+        TableStyle([
+            ("SPAN", (0, 0), (1, 0)),
+            ("ALIGN", (0, 0), (-1, -1), "CENTER"),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+            ("TOPPADDING", (0, 0), (-1, 0), 5 * mm),
+            ("BOTTOMPADDING", (0, 2), (-1, 2), 5 * mm),
+            ("LEFTPADDING", (0, 0), (-1, -1), 4 * mm),
+            ("RIGHTPADDING", (0, 0), (-1, -1), 4 * mm),
+        ])
+    )
+
+    story.append(CaixaAssinaturaArredondada(tabela_principais, radius=4 * mm, border_color=TEXT_DARK, border_width=0.8))
+    story.append(Spacer(1, 10 * mm))
+
+    # Assinaturas das Testemunhas (fora do retângulo)
+    tabela_testemunhas = Table(
+        [
+            [
+                Paragraph("____________________________________<br/>Testemunha 1", estilo_ass),
+                Paragraph("____________________________________<br/>Testemunha 2", estilo_ass),
+            ]
+        ],
+        colWidths=[85 * mm, 85 * mm],
+    )
+    tabela_testemunhas.setStyle(
         TableStyle([
             ("ALIGN", (0, 0), (-1, -1), "CENTER"),
             ("VALIGN", (0, 0), (-1, -1), "TOP"),
         ])
     )
-    story.append(tabela_ass)
+    story.append(tabela_testemunhas)
     return story
 
 
@@ -497,7 +554,7 @@ def build_contract_pdf(dados: dict, df_itens: pd.DataFrame, incluir_ferragens: b
             "data_assinatura",
             fontName="Helvetica",
             fontSize=9.5,
-            alignment=TA_LEFT,
+            alignment=TA_CENTER,
             textColor=TEXT_DARK,
         ),
     }
@@ -744,6 +801,10 @@ def run_contract_app():
                 mime="application/pdf",
                 use_container_width=True,
             )
+
+
+if __name__ == "__main__":
+    run_contract_app()
 
 
 if __name__ == "__main__":
