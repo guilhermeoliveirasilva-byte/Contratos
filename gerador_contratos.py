@@ -308,38 +308,38 @@ def montar_story_contrato(dados: dict, df_itens: pd.DataFrame, styles: dict) -> 
         f"do descumprimento do presente termo. E por estarem de acordo, passam a assinar o presente contrato de prestação de "
         f"serviços, em duas vias de igual teor e para um só efeito, na presença de duas testemunhas."
     )
+
     class ParagraphComAsteriscos(Paragraph):
-    def draw(self):
-        super().draw()
-        if not getattr(self, "blPara", None) or not self.blPara.lines:
-            return
+        def draw(self):
+            super().draw()
+            if not getattr(self, "blPara", None) or not self.blPara.lines:
+                return
 
-        ultima_linha = self.blPara.lines[-1]
-        # No ReportLab, extraSpace guarda exatamente o espaço vazio restante na última linha
-        espaco_livre = (
-            ultima_linha.extraSpace
-            if hasattr(ultima_linha, "extraSpace")
-            else ultima_linha[0]
-        )
+            ultima_linha = self.blPara.lines[-1]
+            espaco_livre = (
+                ultima_linha.extraSpace
+                if hasattr(ultima_linha, "extraSpace")
+                else ultima_linha[0]
+            )
 
-        fonte = self.style.fontName
-        tamanho = self.style.fontSize
-        largura_ast = self.canv.stringWidth("*", fonte, tamanho)
+            fonte = self.style.fontName
+            tamanho = self.style.fontSize
+            largura_ast = self.canv.stringWidth("*", fonte, tamanho)
 
-        espaco_util = espaco_livre - 3  # pequeno respiro após o ponto final
-        if largura_ast > 0 and espaco_util >= largura_ast:
-            qtd = int(espaco_util // largura_ast)
-            x_inicio = (self.width - espaco_livre) + 3
-            n_linhas = len(self.blPara.lines)
-            y_ultima = self.height - tamanho - (n_linhas - 1) * self.style.leading
+            espaco_util = espaco_livre - 3
+            if largura_ast > 0 and espaco_util >= largura_ast:
+                qtd = int(espaco_util // largura_ast)
+                x_inicio = (self.width - espaco_livre) + 3
+                n_linhas = len(self.blPara.lines)
+                y_ultima = self.height - tamanho - (n_linhas - 1) * self.style.leading
 
-            self.canv.saveState()
-            self.canv.setFont(fonte, tamanho)
-            self.canv.setFillColor(self.style.textColor)
-            self.canv.drawString(x_inicio, y_ultima, "*" * qtd)
-            self.canv.restoreState()
+                self.canv.saveState()
+                self.canv.setFont(fonte, tamanho)
+                self.canv.setFillColor(self.style.textColor)
+                self.canv.drawString(x_inicio, y_ultima, "*" * qtd)
+                self.canv.restoreState()
 
-story.append(ParagraphComAsteriscos(clausulas_finais, styles["corpo"]))
+    story.append(ParagraphComAsteriscos(clausulas_finais, styles["corpo"]))
     story.append(Spacer(1, 6 * mm))
 
     # Data final centralizada + Assinaturas principais dentro de retângulo com cantos boleados
