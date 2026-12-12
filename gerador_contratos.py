@@ -542,13 +542,6 @@ def run_contract_app():
     st.title("Marcenaria & Design | Gerador de Contratos")
     st.caption("Importe o save (.json) do orçamento para gerar o contrato no layout oficial.")
 
-    # Aviso rápido caso o app.py não esteja na mesma pasta
-    if not assets["cover"] or not assets["ferragens"]:
-        st.warning(
-            "Alguma imagem oficial (capa ou ferragens) não foi encontrada automaticamente no `app.py`. "
-            "Verifique se o `gerador_contratos.py` está na mesma pasta do `app.py`."
-        )
-
     if "ct_itens" not in st.session_state:
         st.session_state["ct_itens"] = pd.DataFrame([
             {"Ambiente": "", "Descrição": "", "Detalhamento": "", "Quantidade": 1}
