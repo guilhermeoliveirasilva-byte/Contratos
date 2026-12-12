@@ -306,9 +306,40 @@ def montar_story_contrato(dados: dict, df_itens: pd.DataFrame, styles: dict) -> 
         f"e dobradiças com amortecedores de impacto. "
         f"<b>CLÁUSULA 10ª</b> - fica eleito o foro da cidade de São Gonçalo para o julgamento de quaisquer problemas decorrentes "
         f"do descumprimento do presente termo. E por estarem de acordo, passam a assinar o presente contrato de prestação de "
-        f"serviços, em duas vias de igual teor e para um só efeito, na presença de duas testemunhas. ****************************************"
+        f"serviços, em duas vias de igual teor e para um só efeito, na presença de duas testemunhas."
     )
-    story.append(Paragraph(clausulas_finais, styles["corpo"]))
+    class ParagraphComAsteriscos(Paragraph):
+    def draw(self):
+        super().draw()
+        if not getattr(self, "blPara", None) or not self.blPara.lines:
+            return
+
+        ultima_linha = self.blPara.lines[-1]
+        # No ReportLab, extraSpace guarda exatamente o espaço vazio restante na última linha
+        espaco_livre = (
+            ultima_linha.extraSpace
+            if hasattr(ultima_linha, "extraSpace")
+            else ultima_linha[0]
+        )
+
+        fonte = self.style.fontName
+        tamanho = self.style.fontSize
+        largura_ast = self.canv.stringWidth("*", fonte, tamanho)
+
+        espaco_util = espaco_livre - 3  # pequeno respiro após o ponto final
+        if largura_ast > 0 and espaco_util >= largura_ast:
+            qtd = int(espaco_util // largura_ast)
+            x_inicio = (self.width - espaco_livre) + 3
+            n_linhas = len(self.blPara.lines)
+            y_ultima = self.height - tamanho - (n_linhas - 1) * self.style.leading
+
+            self.canv.saveState()
+            self.canv.setFont(fonte, tamanho)
+            self.canv.setFillColor(self.style.textColor)
+            self.canv.drawString(x_inicio, y_ultima, "*" * qtd)
+            self.canv.restoreState()
+
+story.append(ParagraphComAsteriscos(clausulas_finais, styles["corpo"]))
     story.append(Spacer(1, 6 * mm))
 
     # Data final centralizada + Assinaturas principais dentro de retângulo com cantos boleados
@@ -801,11 +832,3 @@ def run_contract_app():
                 mime="application/pdf",
                 use_container_width=True,
             )
-
-
-if __name__ == "__main__":
-    run_contract_app()
-
-
-if __name__ == "__main__":
-    run_contract_app()
